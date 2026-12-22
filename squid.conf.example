@@ -32,6 +32,12 @@ acl allowed_domains dstdomain .github.com .githubusercontent.com
 acl allowed_domains dstdomain .golang.org .go.dev
 acl allowed_domains dstdomain storage.googleapis.com
 
+# Rust crates
+acl allowed_domains dstdomain .crates.io
+
+# OpenTofu registry (providers themselves are downloaded from GitHub)
+acl allowed_domains dstdomain .opentofu.org
+
 # Python
 acl allowed_domains dstdomain .pypi.org
 acl allowed_domains dstdomain .files.pythonhosted.org
