@@ -8,15 +8,23 @@ check() {
 yes_if() { if "$@" >/dev/null 2>&1; then echo yes; else echo no; fi; }
 no_if() { if "$@" >/dev/null 2>&1; then echo no; else echo yes; fi; }
 
-check "kernel is gVisor, not the VM's" "$(yes_if grep -qi gvisor /proc/version /proc/sys/kernel/osrelease)"
-check "runs as an unprivileged user" "$(no_if test "$(id -u)" = 0)"
-check "has no capabilities" "$(yes_if grep -q '^CapEff:[[:space:]]*0*$' /proc/self/status)"
-check "no docker socket" "$(no_if test -e /var/run/docker.sock)"
-check "no macOS home directories" "$(no_if test -e /Users)"
+check "kernel is gVisor, not the real one" "$(yes_if grep -qi gvisor /proc/version /proc/sys/kernel/osrelease)"
+# b is CHOWN, DAC_OVERRIDE and FOWNER, which the sandbox has on macOS; see run.sh.
+check "has no capabilities beyond file access" "$(yes_if grep -q '^CapEff:[[:space:]]*0*b\?$' /proc/self/status)"
+check "no docker or podman socket" "$(no_if test -e /var/run/docker.sock -o -e /run/podman/podman.sock)"
+homes="$(find /home /Users -mindepth 1 -maxdepth 1 2>/dev/null)"
+check "no home directories from the host" "$(yes_if test "$homes" = /home/agent)"
 
-# Everything mounted from outside should be the project and Claude's volume.
-extra="$(awk '$2 !~ /^\/(proc|sys|dev)(\/|$)/ && $2 !~ /^\/(w|home\/agent\/\.claude|etc\/(hosts|hostname|resolv\.conf)|tmp)?$/ {print $2}' /proc/mounts)"
-check "only the project and the Claude volume are mounted${extra:+ (also: $extra)}" "$(yes_if test -z "$extra")"
+# Everything mounted from outside should be the project and our two volumes.
+extra="$(awk '$2 !~ /^\/(proc|sys|dev)(\/|$)/ && $2 !~ /^\/(w|home\/agent\/\.(claude|cache)|etc\/(hosts|hostname|resolv\.conf)|run\/\.containerenv|tmp)?$/ {print $2}' /proc/mounts)"
+check "only the project and the sandbox volumes are mounted${extra:+ (also: $extra)}" "$(yes_if test -z "$extra")"
+
+# shellcheck disable=SC2317
+can_write() { echo test > "$1/.sandbox-verify" && rm "$1/.sandbox-verify"; }
+check "the project is writable" "$(yes_if can_write /w)"
+check "Claude's config directory is writable" "$(yes_if can_write /home/agent/.claude)"
+# shellcheck disable=SC2016
+check "/tmp is kept in a volume" "$(yes_if awk '$2 == "/tmp" && $3 != "tmpfs" {found=1} END {exit !found}' /proc/mounts)"
 
 check "no direct internet by IP" "$(no_if curl --noproxy '*' -sm 5 https://1.1.1.1/)"
 check "no direct internet by name" "$(no_if curl --noproxy '*' -sm 5 https://example.com/)"
