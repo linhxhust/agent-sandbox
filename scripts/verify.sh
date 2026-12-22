@@ -12,8 +12,8 @@ check "kernel is gVisor, not the real one" "$(yes_if grep -qi gvisor /proc/versi
 # b is CHOWN, DAC_OVERRIDE and FOWNER, which the sandbox has on macOS; see run.sh.
 check "has no capabilities beyond file access" "$(yes_if grep -q '^CapEff:[[:space:]]*0*b\?$' /proc/self/status)"
 check "no docker or podman socket" "$(no_if test -e /var/run/docker.sock -o -e /run/podman/podman.sock)"
-homes="$(find /home /Users -mindepth 1 -maxdepth 1 2>/dev/null)"
-check "no home directories from the host" "$(yes_if test "$homes" = /home/agent)"
+homes="$(find /home /Users -mindepth 1 -maxdepth 1 ! -path /home/agent 2>/dev/null | tr '\n' ' ')"
+check "no home directories but the sandbox's own${homes:+ (also: $homes- if this is /home/ubuntu, run: make build)}" "$(yes_if test -z "$homes")"
 
 # Everything mounted from outside should be the project and our two volumes.
 extra="$(awk '$2 !~ /^\/(proc|sys|dev)(\/|$)/ && $2 !~ /^\/(w|home\/agent\/\.(claude|cache)|etc\/(hosts|hostname|resolv\.conf)|run\/\.containerenv|tmp)?$/ {print $2}' /proc/mounts)"
