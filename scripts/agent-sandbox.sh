@@ -19,6 +19,8 @@ Usage: agent-sandbox COMMAND
 
   setup              Build the image if needed and start the proxy. Also applies changes to
                      config.nix and updates.
+  setup --if-needed  Same, but leaves everything alone when the image and the proxy are up to
+                     date, for use in scripts. Otherwise the proxy is always restarted.
   run [DIR [CMD]]    Open the sandbox in a project, by default the current directory
   verify [DIR]       Check the isolation from inside the sandbox
   status             Show the image and the proxy
@@ -276,6 +278,17 @@ esac
 check_engine
 case "$command" in
     setup)
+        case "${1:-}" in
+            "") ;;
+            --if-needed)
+                # In a subshell, since proxy_address exits when the proxy is not right.
+                if has_image && (proxy_address) >/dev/null 2>&1; then
+                    echo "The sandbox is up to date."
+                    exit
+                fi
+                ;;
+            *) usage >&2; exit 2 ;;
+        esac
         build
         is_linux || adopt_volumes
         proxy_up

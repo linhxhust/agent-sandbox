@@ -6,6 +6,7 @@ describes usage and the security model; read it before changing either.
 ## Layout
 
 - `config.nix`: allowed domains and tools in the image. Most requests need only this file.
+- `flake.nix`: also has `lib.mkAgentSandbox`, with which other flakes add domains and tools.
 - `nix/image.nix`: the image, also used for the proxy. Ubuntu, with everything else from Nix.
 - `nix/squid-conf.nix`: config of the proxy.
 - `nix/cli.nix`: wraps `scripts/agent-sandbox.sh`, the command itself, which runs on the host.
