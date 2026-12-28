@@ -3,7 +3,7 @@
 unset CDPATH
 
 NETWORK=agent-restricted
-PROXY=ai-proxy
+PROXY=agent-proxy
 CLAUDE_VOLUME=agent-sandbox-claude
 CACHE_VOLUME=agent-sandbox-cache
 TMP_VOLUME=agent-sandbox-tmp
