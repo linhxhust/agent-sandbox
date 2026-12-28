@@ -70,6 +70,23 @@ nix flake update                  # everything
 
 Nix only sees files that git tracks: `git add` new ones.
 
+### From another flake
+
+To add domains and tools without changing this repo, for example in a Home Manager config, install
+the result of `lib.mkAgentSandbox` instead of the default package:
+
+```nix
+inputs.agent-sandbox.lib.mkAgentSandbox {
+  system = "aarch64-darwin";
+  extraAllowedDomains = [ ".example.com" ];
+  extraPackages = [ "kubectl" "python3Packages.requests" ];
+}
+```
+
+Both are added to what is in `config.nix`. Packages are names from the nixpkgs that this repo pins,
+as strings. Unfree ones, such as `terraform`, are refused. Run `agent-sandbox setup` after a change, or let the other config run
+`agent-sandbox setup --if-needed`, which only does something when there is a change.
+
 ## Sharing ~/.claude with the host
 
 By default the sandbox has its own Claude config, in a volume. To use the one on your machine
@@ -110,7 +127,7 @@ mounts:
 | gVisor (Linux) | The agent's system calls go to a user-space kernel, not to the real one. |
 | Rootless Podman (Linux) | Nothing runs as root on the host. |
 | Container | An unprivileged user without capabilities. The only host directory inside is the project, at `/w`. |
-| Network | No route out except a Squid proxy that allows only the domains in `config.nix`. |
+| Network | No route out except a Squid proxy that allows only the domains in `config.nix` and `extraAllowedDomains`. |
 
 ## What it does not protect against
 
